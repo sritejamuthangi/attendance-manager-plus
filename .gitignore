@@ -5,3 +5,10 @@ node_modules/
 .env
 
 #
+# Dependencies
+node_modules/
+
+# Environment Variables
+.env
+
+#
