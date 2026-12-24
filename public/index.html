@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance Manager Plus</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link
+        href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css"
+        rel="stylesheet"
+    >
+</head>
+<body class="bg-light">
+    <nav class="navbar navbar-dark bg-success mb-4">
+        <div class="container">
+            <span class="navbar-brand fw-bold">Attendance Manager Plus</span>
+            <span class="navbar-text text-white small">Efficient Student Attendance Management with SMS Alerts</span>
+        </div>
+    </nav>
+
+    <!-- Pop-up messages (floating, so the page does not jump) -->
+    <div class="position-fixed top-0 start-50 translate-middle-x mt-3" style="z-index: 1080; max-width: 95%">
+        <div id="message" class="alert d-none" role="alert"></div>
+    </div>
+
+    <main class="container pb-5">
+        <!-- Add Student -->
+        <section class="card shadow-sm mb-4">
+            <div class="card-header fw-semibold">Add Student</div>
+            <div class="card-body">
+                <form id="student-form" class="row g-2">
+                    <div class="col-md-4">
+                        <input name="name" class="form-control" placeholder="Student name" required>
+                    </div>
+                    <div class="col-md-3">
+                        <input name="rollNumber" class="form-control" placeholder="Roll number" required>
+                    </div>
+                    <div class="col-md-3">
+                        <input name="phoneNumber" type="tel" class="form-control" placeholder="Phone, e.g. +919876543210"
+                               pattern="\+[0-9]{8,15}" title="Phone number with country code, e.g. +919876543210" required>
+                    </div>
+                    <div class="col-md-2 d-grid">
+                        <button type="submit" class="btn btn-success">Add Student</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- Mark Attendance & SMS Alerts -->
+        <section class="card shadow-sm">
+            <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <span class="fw-semibold">Mark Attendance</span>
+                <input type="date" id="date" class="form-control form-control-sm w-auto" aria-label="Attendance date">
+            </div>
+            <div class="card-body">
+                <div id="summary" class="d-flex flex-wrap gap-2 mb-3"></div>
+
+                <div class="table-responsive">
+                    <table class="table table-bordered align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Roll No</th>
+                                <th>Name</th>
+                                <th class="d-none d-md-table-cell">Phone</th>
+                                <th>Attendance %</th>
+                                <th style="width: 180px">Status</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="student-rows"></tbody>
+                    </table>
+                </div>
+
+                <div class="d-flex flex-wrap justify-content-end gap-2">
+                    <button id="mark-rest" class="btn btn-outline-success">Mark Remaining as Present</button>
+                    <button id="send-sms" class="btn btn-danger">Send SMS to Absentees</button>
+                </div>
+                <p class="text-muted small mt-3 mb-0">
+                    Changes are saved automatically. Students below 75% attendance are shown in red.
+                </p>
+            </div>
+        </section>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>

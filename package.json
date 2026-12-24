@@ -1,0 +1,20 @@
+{
+  "name": "attendance-manager-plus",
+  "version": "1.0.0",
+  "description": "Attendance Manager Plus: A Web Application for Efficient Student Attendance Management with SMS Alerts",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "mongodb": "^7.10.1",
+    "twilio": "^5.4.2"
+  },
+  "license": "MIT"
+}
