@@ -20,7 +20,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 // MongoDB collections (connected in start())
 let students;   // { name, rollNumber, phoneNumber, createdAt }
-let attendance; // { studentId, date: 'YYYY-MM-DD', status, smsSent, updatedAt } - one record per student per day
+let attendance; // { studentId (text), date: 'YYYY-MM-DD', status, smsSent, updatedAt } - one record per student per day
 
 // ---------------- SMS alerts (Twilio) ----------------
 // Without Twilio keys in .env the app runs in "demo mode":
@@ -43,10 +43,10 @@ async function sendSms(to, body) {
 const isDate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value);
 const formatDate = (date) => date.split('-').reverse().join('-'); // 2024-02-01 -> 01-02-2024
 
-// MongoDB ids are ObjectIds; keep any other id as a plain string
-function toId(value) {
+// A student's _id can be an ObjectId or plain text (older data), so search for both forms
+function idsFor(value) {
   const id = String(value);
-  return /^[a-f\d]{24}$/i.test(id) ? new ObjectId(id) : id;
+  return /^[a-f\d]{24}$/i.test(id) ? [id, new ObjectId(id)] : [id];
 }
 
 // Wraps a route so any error is returned as a JSON message
@@ -124,11 +124,11 @@ app.post('/api/students', route(async (req, res) => {
 
 // Delete a student and all of their attendance records
 app.delete('/api/students/:id', route(async (req, res) => {
-  const id = toId(req.params.id);
-  const result = await students.deleteOne({ _id: id });
+  const ids = idsFor(req.params.id);
+  const result = await students.deleteOne({ _id: { $in: ids } });
   if (result.deletedCount === 0) return res.status(404).json({ message: 'Student not found' });
 
-  await attendance.deleteMany({ studentId: id });
+  await attendance.deleteMany({ studentId: { $in: ids } });
   res.json({ message: 'Student deleted' });
 }));
 
@@ -143,10 +143,10 @@ app.put('/api/attendance', route(async (req, res) => {
     return res.status(400).json({ message: `Each record needs a studentId and a status (${STATUSES.join(', ')})` });
   }
 
-  // Insert or update one record per student for this date
+  // Insert or update one record per student for this date (studentId is saved as text)
   await attendance.bulkWrite(records.map((r) => ({
     updateOne: {
-      filter: { studentId: toId(r.studentId), date },
+      filter: { studentId: r.studentId, date },
       update: { $set: { status: r.status, updatedAt: new Date() } },
       upsert: true,
     },
@@ -164,7 +164,7 @@ app.post('/api/send-sms', route(async (req, res) => {
   if (absentRecords.length === 0) return res.json({ message: 'No students are marked absent on this date' });
   if (pending.length === 0) return res.json({ message: 'SMS alerts were already sent to all absentees for this date' });
 
-  const absentees = await students.find({ _id: { $in: pending.map((r) => r.studentId) } }).toArray();
+  const absentees = await students.find({ _id: { $in: pending.flatMap((r) => idsFor(r.studentId)) } }).toArray();
   const studentOf = new Map(absentees.map((s) => [String(s._id), s]));
 
   let sent = 0;
@@ -205,6 +205,10 @@ async function start() {
   students = db.collection('students');
   attendance = db.collection('attendance');
   await attendance.createIndex({ date: 1, studentId: 1 }, { unique: true });
+  // Earlier versions saved studentId as an ObjectId: convert those records to text (does nothing once done)
+  await attendance
+    .updateMany({ studentId: { $type: 'objectId' } }, [{ $set: { studentId: { $toString: '$studentId' } } }])
+    .catch((err) => console.error('Could not convert old attendance records:', err.message));
   console.log('Connected to MongoDB');
   console.log(smsClient ? 'SMS alerts: Twilio' : 'SMS alerts: demo mode (Twilio keys not set in .env)');
 
