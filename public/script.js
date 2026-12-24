@@ -3,7 +3,10 @@
 // Backend API. The Express server also serves this page, so a relative URL works.
 // If you host the frontend separately, put the full backend URL here,
 // e.g. 'https://your-backend.onrender.com/api'
-const API = '/api';
+
+const API = location.hostname.endsWith('vercel.app')
+    ? 'https://attendancemanager-twilio.onrender.com/api'
+    : '/api';
 
 const STATUSES = ['Present', 'Absent', 'Late'];
 const ROW_COLORS = { Present: 'table-success', Absent: 'table-danger', Late: 'table-warning' };
